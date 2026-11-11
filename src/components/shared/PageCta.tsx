@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { trackCtaClick } from "../../lib/analytics";
+import { trackConsultationClick, trackCtaClick, trackHireMvaCtaClick } from "../../lib/analytics";
 
 type Action = {
   label: string;
@@ -26,7 +26,7 @@ export function PageCta({ eyebrow = "Next step", title, description, primaryActi
   const isExternal = (to: string) => /^https?:\/\//i.test(to);
   const renderAction = (action: Action, location: string, click?: () => void) => {
     const className = actionClass[action.variant ?? "primary"];
-    const onClick = () => { trackCtaClick(action.label, action.to, location); click?.(); };
+    const onClick = () => { trackCtaClick(action.label, action.to, location); if (action.to === "/book-consultation") { trackConsultationClick(action.label, action.to, location); if (window.location.pathname === "/hire-an-mva") trackHireMvaCtaClick(action.label, action.to, "hire_an_mva_page_cta"); } click?.(); };
     return isExternal(action.to) ? <a href={action.to} target="_blank" rel="noopener noreferrer" className={className} onClick={onClick}>{action.label}</a> : <Link to={action.to} className={className} onClick={onClick}>{action.label}</Link>;
   };
   return (

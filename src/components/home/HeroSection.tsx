@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useCmsBundle } from "../../lib/cms/SiteContentProvider";
 import { resolveHomeContent } from "../../lib/cms/homeContent";
 import { HomeSection } from "./HomeSection";
-import { trackEvent } from "../../lib/analytics";
+import { trackConsultationClick, trackEvent, trackHireMvaCtaClick } from "../../lib/analytics";
 
 export function HeroSection() {
   const { hero } = resolveHomeContent(useCmsBundle());
@@ -25,12 +25,12 @@ export function HeroSection() {
             <Link to={hero.primaryCta.to} className="btn-primary" onClick={() => trackEvent("homepage_training_path_click", { destination_type: "training", placement: "hero" })}>
               {hero.primaryCta.label}
             </Link>
-            <Link to={hero.secondaryCta.to} className="btn-secondary" onClick={() => trackEvent("homepage_hire_path_click", { destination_type: "hire_mva", placement: "hero" })}>
+            <Link to={hero.secondaryCta.to} className="btn-secondary" onClick={() => { trackEvent("homepage_hire_path_click", { destination_type: "hire_mva", placement: "hero" }); trackHireMvaCtaClick(hero.secondaryCta.label, hero.secondaryCta.to, "homepage_hero"); }}>
               {hero.secondaryCta.label}
             </Link>
           </div>
 
-          <Link to={hero.consultationCta.to} className="inline-flex min-h-11 items-center font-semibold text-brand-accent underline underline-offset-4 hover:text-brand-navy">
+          <Link to={hero.consultationCta.to} className="inline-flex min-h-11 items-center font-semibold text-brand-accent underline underline-offset-4 hover:text-brand-navy" onClick={() => trackConsultationClick(hero.consultationCta.label, hero.consultationCta.to, "homepage_hero")}>
             {hero.consultationCta.label}
           </Link>
 

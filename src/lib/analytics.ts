@@ -32,10 +32,17 @@ export function trackPageView(pathname: string) {
   const normalizedPath = pathname.startsWith("/verify/") ? "/verify/:token" : pathname || "/";
   if (lastTrackedPath === normalizedPath) return;
   lastTrackedPath = normalizedPath;
+  const pageUrl = new URL(window.location.href);
+  pageUrl.hash = "";
+  if (pageUrl.pathname === "/verify" || pageUrl.pathname.startsWith("/verify/")) {
+    pageUrl.searchParams.delete("number");
+    pageUrl.searchParams.delete("certificate");
+    if (pageUrl.pathname.startsWith("/verify/")) pageUrl.pathname = "/verify/:token";
+  }
   trackEvent("page_view", {
-    page_path: normalizedPath,
+    page_path: `${normalizedPath}${pageUrl.search}`,
     page_title: document.title,
-    page_location: new URL(normalizedPath, window.location.origin).href,
+    page_location: pageUrl.href,
   });
 }
 
@@ -78,7 +85,27 @@ export function trackServiceCtaClick(serviceName: string, label: string) {
 }
 
 export function trackHireMvaCtaClick(label: string, destination: string, location: string) {
-  trackEvent("hire_mva_cta_click", { cta_label: label, destination, cta_location: location });
+  trackEvent("hire_vma_click", {
+    cta_name: "hire_a_vma",
+    cta_label: label,
+    cta_location: location,
+    page_path: typeof window === "undefined" ? undefined : window.location.pathname,
+    audience: "healthcare_practice",
+    destination,
+    destination_type: destination.startsWith("/") ? "internal_route" : "external",
+  });
+}
+
+export function trackConsultationClick(label: string, destination: string, location: string) {
+  trackEvent("consultation_click", {
+    cta_name: "book_consultation",
+    cta_label: label,
+    cta_location: location,
+    page_path: typeof window === "undefined" ? undefined : window.location.pathname,
+    audience: "healthcare_practice",
+    destination,
+    destination_type: "consultation",
+  });
 }
 
 export function trackImpactCtaClick(label: string, destination: string, location: string) {

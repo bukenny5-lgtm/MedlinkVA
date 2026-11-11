@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { HomeSection } from "./HomeSection";
+import { trackConsultationClick } from "../../lib/analytics";
 
 export function FinalCtaSection() {
   return (
@@ -14,7 +15,7 @@ export function FinalCtaSection() {
 
           <div className="flex flex-col gap-3 lg:items-end">
             <Link to="/classes" className="btn-secondary w-full lg:w-auto">Explore Training</Link>
-            <Link to="/book-consultation" className="btn-primary w-full justify-center lg:w-auto">Book a Consultation</Link>
+            <Link to="/book-consultation" className="btn-primary w-full justify-center lg:w-auto" onClick={() => trackConsultationClick("Book a Consultation", "/book-consultation", "homepage_final_cta")}>Book a Consultation</Link>
           </div>
         </div>
       </div>

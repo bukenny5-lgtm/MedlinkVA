@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { HomeSection } from "../home/HomeSection";
-import { trackCtaClick } from "../../lib/analytics";
+import { trackConsultationClick, trackCtaClick, trackHireMvaCtaClick } from "../../lib/analytics";
 
 type HeroAction = {
   label: string;
@@ -45,6 +45,7 @@ export function PageHero({
   className = "bg-white pb-14 pt-8 sm:pb-16 sm:pt-12 lg:pb-20 lg:pt-16",
 }: PageHeroProps) {
   const hasMedia = Boolean(image);
+  const { pathname } = useLocation();
 
   return (
     <HomeSection className={className}>
@@ -61,7 +62,7 @@ export function PageHero({
           {actions?.length ? (
             <div className="flex flex-col flex-wrap gap-3 sm:flex-row">
               {actions.map((action) => (
-                <Link key={action.to} to={action.to} className={actionClass[action.variant ?? "secondary"]} onClick={() => trackCtaClick(action.label, action.to, "page_hero")}>
+                <Link key={action.to} to={action.to} className={actionClass[action.variant ?? "secondary"]} onClick={() => { trackCtaClick(action.label, action.to, "page_hero"); if (action.to === "/book-consultation") trackConsultationClick(action.label, action.to, "page_hero"); if (pathname === "/hire-an-mva" && action.to === "/book-consultation") trackHireMvaCtaClick(action.label, action.to, "hire_an_mva_page_hero"); }}>
                   {action.label}
                 </Link>
               ))}
