@@ -10,6 +10,7 @@ import { resolveProductsContent, resolveResolvedSiteSettings } from "../lib/cms/
 import { sanityImageSrc } from "../lib/sanity/image";
 import type { ProductLinkDocument } from "../lib/sanity/types";
 import type { LocalProduct } from "../content/products";
+import { formatLaunchPrice, getEligibleNumericPrice, getLaunchDiscountedPrice, useLaunchPromotion } from "../lib/launchPromotion";
 
 type Product = ProductLinkDocument | LocalProduct;
 
@@ -18,6 +19,8 @@ function productImage(product: Product) {
 }
 
 function ProductCard({ product }: { product: Product }) {
+  const promotion = useLaunchPromotion();
+  const basePrice = getEligibleNumericPrice(product.priceLabel, "price" in product ? product.price : undefined);
   const image = productImage(product);
   const features = product.features?.slice(0, 3) ?? [];
   const actionLabel = product.ctaLabel && !/selar/i.test(product.ctaLabel) ? product.ctaLabel : "View Product";
@@ -35,7 +38,7 @@ function ProductCard({ product }: { product: Product }) {
       <p className="text-sm leading-6 text-brand-charcoal/80">{product.shortDescription}</p>
       {features.length ? <ul className="space-y-1 text-sm text-brand-charcoal/75">{features.map((feature) => <li key={feature}>• {feature}</li>)}</ul> : null}
       <div className="mt-auto space-y-3 pt-2">
-        {product.priceLabel ? <p className="text-sm font-medium text-brand-navy">{product.priceLabel}</p> : null}
+        {basePrice && promotion.active ? <div><p className="text-sm text-brand-charcoal/60 line-through">{formatLaunchPrice(basePrice, product.priceLabel ?? "$")}</p><p className="text-lg font-bold text-brand-navy">{formatLaunchPrice(getLaunchDiscountedPrice(basePrice), product.priceLabel ?? "$")}</p><p className="mt-1 text-xs font-semibold text-brand-accent">MedLink VA Launch Offer • 5% OFF</p></div> : product.priceLabel ? <p className="text-sm font-medium text-brand-navy">{product.priceLabel}</p> : null}
         <a href={product.externalUrl} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">{actionLabel}<span aria-hidden="true"> ↗</span></a>
         <p className="text-xs text-brand-charcoal/60">Opens the secure external purchase page.</p>
       </div>

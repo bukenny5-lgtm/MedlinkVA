@@ -6,7 +6,7 @@ import { SectionHeading } from "../components/home/SectionHeading";
 import { PageCta } from "../components/shared/PageCta";
 import { officialLaunchEvent } from "../content/officialLaunch";
 import { useCmsBundle } from "../lib/cms/SiteContentProvider";
-import { eventImage, registrationIsOpen, resolveEvent } from "../lib/events";
+import { eventDateLabel, eventImage, registrationIsOpen, resolveEvent } from "../lib/events";
 import { trackEvent } from "../lib/analytics";
 
 export function OfficialLaunchPage() {
@@ -19,7 +19,7 @@ export function OfficialLaunchPage() {
   if (!event) return <HomeSection className="bg-white py-20"><SectionHeading eyebrow="Events" title="Event not found" description="This event is not currently available." /><Link to="/resources" className="btn-primary mt-8">Explore Resources</Link></HomeSection>;
   const image = eventImage(event, 1200);
   const open = registrationIsOpen(event);
-  const dateLabel = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date(event.startDateTime));
+  const dateLabel = eventDateLabel(event.startDateTime);
   const timeLabel = `${new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: event.timezone }).format(new Date(event.startDateTime))} – ${new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: event.timezone }).format(new Date(event.endDateTime))} ${event.timezone === "Africa/Kampala" ? "EAT" : ""}`;
   const structuredData = { "@context": "https://schema.org", "@type": "Event", name: event.title, description: event.shortDescription, startDate: event.startDateTime, endDate: event.endDateTime, eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", eventStatus: event.status === "past" ? "https://schema.org/EventCompleted" : "https://schema.org/EventScheduled", url: `https://medlinkva.com${event.path}`, image: image ? [image.startsWith("http") ? image : `https://medlinkva.com${image}`] : undefined, offers: event.registrationUrl ? { "@type": "Offer", price: 0, priceCurrency: "USD", availability: open ? "https://schema.org/InStock" : "https://schema.org/SoldOut", url: event.registrationUrl } : undefined, organizer: { "@type": "Organization", name: "MedLink VA", url: "https://medlinkva.com" } };
   const register = () => trackEvent("event_registration_click", { event_slug: event.slug, destination_type: "external_registration" });

@@ -11,7 +11,7 @@ import { resolveClassesContent, resolveResourcesContent } from "../lib/cms/siteC
 import { sanityImageSrc } from "../lib/sanity/image";
 import { categoryImage, resourceCategories } from "../lib/resources";
 import { trackEvent, trackResourceCategoryOpen, trackResourceOpen } from "../lib/analytics";
-import { eligibleForResources, eventImage, resolveEvents } from "../lib/events";
+import { eligibleForResources, eventDateLabel, eventImage, resolveEvents } from "../lib/events";
 
 function formatDate(value?: string) {
   if (!value) return "";
@@ -19,8 +19,9 @@ function formatDate(value?: string) {
   return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(date);
 }
 
-function readTime(excerpt: string) {
-  return `${Math.max(2, Math.ceil(excerpt.trim().split(/\s+/).length / 35))} min read`;
+function readTime(post: { excerpt: string; body?: Array<{ children?: Array<{ text?: string }> }> }) {
+  const text = (post.body ?? []).flatMap((block) => (block.children ?? []).map((child) => child.text ?? "")).join(" ");
+  return `${Math.max(2, Math.ceil((text || post.excerpt).trim().split(/\s+/).length / 200))} min read`;
 }
 
 export function ResourcesPage() {
@@ -38,9 +39,9 @@ export function ResourcesPage() {
   const latest = filteredRecords.filter((post) => !featured.some((item) => item._id === post._id));
   const recent = [...records].sort((a, b) => new Date(b.lastReviewedAt ?? b.publishedAt ?? 0).getTime() - new Date(a.lastReviewedAt ?? a.publishedAt ?? 0).getTime()).slice(0, 3);
   const events = resolveEvents(bundle?.events);
-  const upcomingEvents = events.filter(eligibleForResources);
-  const pastEvents = events.filter((event) => event.active && event.showInResources && event.status === "past");
-  const upcoming = classes.records.find((item) => (item.startDate ?? item.date)?.startsWith("2026-10-10"));
+  const upcomingEvents = events.filter(eligibleForResources).sort((a, b) => a.startDateTime.localeCompare(b.startDateTime));
+  const pastEvents = events.filter((event) => event.active && event.showInResources && event.status === "past").sort((a, b) => b.startDateTime.localeCompare(a.startDateTime));
+  const upcoming = classes.records.find((item) => (item.startDate ?? item.date) && !upcomingEvents.some((event) => event.startDateTime.startsWith(item.startDate ?? item.date ?? "")));
   const categoryChips = resourceCategories.map((category) => ({ label: category.name, to: `/resources?category=${category.slug}` }));
 
   useEffect(() => {
@@ -74,11 +75,11 @@ function ResourceCard({ post }: { post: ReturnType<typeof resolveResourcesConten
   const image = post.coverImage ? sanityImageSrc(post.coverImage, { width: 900, height: 506 }) : categoryImage(post.category);
   const label = post.callToActionLabel || "Read guide";
   const slug = post.slug?.current;
-  return <Link to={slug ? `/resources/${slug}` : "/resources"} className="surface-card group flex h-full cursor-pointer flex-col overflow-hidden border-transparent transition hover:-translate-y-1 hover:border-brand-accent hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent">{image ? <img src={image} alt={post.coverImageAlt || `${post.category} resource`} className="aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" /> : null}<div className="flex flex-1 flex-col gap-3 p-6"><div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-accent"><span>{post.category}</span><span>{readTime(post.excerpt)}</span>{post.publishedAt ? <span>Published {formatDate(post.publishedAt)}</span> : null}{post.lastReviewedAt ? <span>Reviewed {formatDate(post.lastReviewedAt)}</span> : null}</div><h3 className="text-2xl font-semibold text-brand-navy group-hover:underline group-focus-visible:underline">{post.title}</h3><p className="text-sm leading-7 text-brand-charcoal/80">{post.excerpt}</p><span className="mt-auto inline-flex pt-2 font-semibold text-brand-accent transition-transform group-hover:translate-x-1">{label} <span aria-hidden="true" className="ml-1">→</span></span></div></Link>;
+  return <Link to={slug ? `/resources/${slug}` : "/resources"} className="surface-card group flex h-full cursor-pointer flex-col overflow-hidden border-transparent transition hover:-translate-y-1 hover:border-brand-accent hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent">{image ? <img src={image} alt={post.coverImageAlt || `${post.category} resource`} className="aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" /> : null}<div className="flex flex-1 flex-col gap-3 p-6"><div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-accent"><span>{post.category}</span><span>{readTime(post)}</span>{post.publishedAt ? <span>Published {formatDate(post.publishedAt)}</span> : null}{post.lastReviewedAt ? <span>Reviewed {formatDate(post.lastReviewedAt)}</span> : null}</div><h3 className="text-2xl font-semibold text-brand-navy group-hover:underline group-focus-visible:underline">{post.title}</h3><p className="text-sm leading-7 text-brand-charcoal/80">{post.excerpt}</p><span className="mt-auto inline-flex pt-2 font-semibold text-brand-accent transition-transform group-hover:translate-x-1">{label} <span aria-hidden="true" className="ml-1">→</span></span></div></Link>;
 }
 
 function EventCard({ event }: { event: ReturnType<typeof resolveEvents>[number] }) {
   const image = eventImage(event, 900);
-  const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date(event.startDateTime));
+  const date = eventDateLabel(event.startDateTime);
   return <Link to={event.path} onClick={() => trackResourceOpen(event.slug, event.title)} className="surface-card group flex h-full flex-col overflow-hidden transition hover:-translate-y-1 hover:border-brand-accent hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent">{image ? <img src={image} alt={`${event.title} cover`} className="aspect-video w-full object-cover" loading="lazy" decoding="async" /> : null}<div className="flex flex-1 flex-col gap-3 p-6"><div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-accent"><span>{event.status === "live" ? "Live now" : event.status === "past" ? "Event completed" : "Upcoming"}</span><span>{date}</span>{event.format ? <span>{event.format}</span> : null}</div><h3 className="text-2xl font-semibold text-brand-navy group-hover:underline">{event.title}</h3><p className="text-sm leading-7 text-brand-charcoal/80">{event.shortDescription}</p><span className="mt-auto inline-flex pt-2 font-semibold text-brand-accent">{event.status === "past" ? "View Event Summary" : "View Event"} <span aria-hidden="true" className="ml-1">→</span></span></div></Link>;
 }

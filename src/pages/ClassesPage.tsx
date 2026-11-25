@@ -16,9 +16,11 @@ import { TestimonialSection } from "../components/shared/TestimonialSection";
 import { trackTrainingCheckoutClick, trackTrainingCtaClick, trackTrainingOpen, trackTrainingWhatsappClick } from "../lib/analytics";
 import { siteContent } from "../content/site";
 import { isDirectPaymentTier } from "../content/classes";
+import { isCalendarDateOnOrAfterToday } from "../lib/events";
 import practicalLearningImage from "../assets/training/training-hero-learning.webp";
 import skillsWorkflowImage from "../assets/training/training-skills-workflow.webp";
 import trainingJourneyImage from "../assets/training/training-how-it-works.webp";
+import { getEligibleNumericPrice, getLaunchDiscountedPrice, formatLaunchPrice, useLaunchPromotion } from "../lib/launchPromotion";
 
 function trainingWhatsappUrl(programName: string) {
   const url = new URL(siteContent.whatsappUrl);
@@ -40,9 +42,10 @@ function formatDate(value?: string) {
 
 export function ClassesPage() {
   const classesContent = resolveClassesContent(useCmsBundle());
+  const promotion = useLaunchPromotion();
 
   const upcoming = classesContent.records.filter(
-    (item) => item.status === "upcoming" || item.status === "enrolling",
+    (item) => (item.status === "upcoming" || item.status === "enrolling") && (!((item.startDate ?? item.date)) || isCalendarDateOnOrAfterToday(item.startDate ?? item.date!)),
   );
 
   return (
@@ -117,9 +120,13 @@ export function ClassesPage() {
               </p>
 
               <div className="mt-5 flex flex-wrap items-end gap-x-4 gap-y-1 border-y border-brand-border py-4">
-                <p className="text-3xl font-bold text-brand-navy">
-                  {tier.price}
-                </p>
+                <div>
+                  {promotion.active && getEligibleNumericPrice(tier.price) ? <p className="text-sm text-brand-charcoal/60 line-through">{tier.price}</p> : null}
+                  <p className="text-3xl font-bold text-brand-navy">
+                    {promotion.active && getEligibleNumericPrice(tier.price) ? formatLaunchPrice(getLaunchDiscountedPrice(getEligibleNumericPrice(tier.price)!), tier.price) : tier.price}
+                  </p>
+                  {promotion.active && getEligibleNumericPrice(tier.price) ? <p className="mt-2 text-xs font-semibold text-brand-accent">MedLink VA Launch Offer • 5% OFF</p> : null}
+                </div>
                 <p className="text-sm text-brand-charcoal/70">
                   {tier.duration}
                 </p>

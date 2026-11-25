@@ -3,6 +3,7 @@ import { siteContent as fallbackSiteContent } from "../../content/site";
 import type { CmsBundle, SiteSettingsDocument } from "../sanity/types";
 
 export const officialFacebookUrl = "https://www.facebook.com/profile.php?id=61579635994384";
+export const officialInstagramUrl = "https://www.instagram.com/reel/DfAnGh5MYdU/?psln=ZDRleTRyemJvaG56";
 
 export type ResolvedSiteSettings = {
   brandName: string;
@@ -38,6 +39,10 @@ function safeSocialLinks(settings?: SiteSettingsDocument | null) {
     links.push({ label: "Facebook", platform: "Facebook", url: officialFacebookUrl });
   }
 
+  if (!links.some((link) => link.url === officialInstagramUrl)) {
+    links.push({ label: "Instagram", platform: "Instagram", url: officialInstagramUrl });
+  }
+
   return links;
 }
 
@@ -59,4 +64,3 @@ export function resolveResolvedSiteSettings(bundle: CmsBundle | null): ResolvedS
     footerNavigation: fallbackSiteContent.footerNavigation,
   };
 }
-

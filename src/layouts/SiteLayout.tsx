@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import { SiteHeader } from "../components/layout/SiteHeader";
 import { SiteFooter } from "../components/layout/SiteFooter";
+import { LaunchPromotionBanner } from "../components/shared/LaunchPromotionBanner";
 
 export function SiteLayout() {
   return (
@@ -12,6 +13,7 @@ export function SiteLayout() {
         Skip to content
       </a>
       <SiteHeader />
+      <LaunchPromotionBanner />
       <main id="main-content" className="mx-auto w-full max-w-7xl py-4 sm:py-6">
         <Outlet />
       </main>

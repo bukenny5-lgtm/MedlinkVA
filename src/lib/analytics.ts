@@ -96,6 +96,17 @@ export function trackHireMvaCtaClick(label: string, destination: string, locatio
   });
 }
 
+export function trackHireMvaWhatsappClick(location: string) {
+  trackEvent("hire_vma_whatsapp_click", {
+    cta_name: "hire_a_vma",
+    cta_location: location,
+    page_path: typeof window === "undefined" ? undefined : window.location.pathname,
+    audience: "healthcare_practice",
+    destination_type: "whatsapp",
+    intent: "managed_hiring",
+  });
+}
+
 export function trackConsultationClick(label: string, destination: string, location: string) {
   trackEvent("consultation_click", {
     cta_name: "book_consultation",

@@ -13,7 +13,7 @@ export function resolveCertificateWording(input: { certificateType: CertificateT
   const heading = `CERTIFICATE OF ${input.certificateType.toUpperCase()}`;
   const completionDuration = duration ? `a ${duration} ` : "a ";
   const wordingByType: Record<CertificateType, string> = {
-    Completion: `has successfully completed ${completionDuration}professional training program as a`,
+    Completion: `has successfully completed ${completionDuration}professional training programme in`,
     Participation: `for actively participating in the ${activity}`,
     Attendance: `for attending the ${activity}`,
     Achievement: "in recognition of successfully meeting the requirements of",
