@@ -1,3 +1,23 @@
+import { activeCareerDevelopmentIntake, careerDevelopmentProgramme } from "./careerDevelopment";
+
+export const FOUNDATIONS_PROGRAMME_ID = "foundations";
+export const FOUNDATIONS_PROGRAMME_PATH = `/classes#programme-${FOUNDATIONS_PROGRAMME_ID}`;
+
+type TrainingTier = {
+  name: string;
+  price: string;
+  duration: string;
+  description: string;
+  delivery: readonly string[];
+  badge?: string;
+  trainingMode: "group" | "one-on-one" | "other";
+  paymentUrl?: string;
+  paymentCtaLabel?: string;
+  ctaLabel?: string;
+  registrationUrl?: string;
+  registrationDeadline?: string;
+};
+
 export const classesContent = {
   hero: {
     eyebrow: "Virtual Medical Assistant Training",
@@ -117,7 +137,17 @@ export const classesContent = {
       paymentCtaLabel: undefined,
       ctaLabel: "Book a Consultation",
     },
-  ],
+    {
+      name: careerDevelopmentProgramme.title,
+      price: careerDevelopmentProgramme.price,
+      duration: careerDevelopmentProgramme.duration,
+      description: careerDevelopmentProgramme.description,
+      delivery: [...careerDevelopmentProgramme.trainingInclusions],
+      trainingMode: "other" as const,
+      registrationUrl: activeCareerDevelopmentIntake.registrationUrl,
+      ctaLabel: "Register Now",
+    },
+  ] as TrainingTier[],
   topics: [
     { title: "Healthcare Administration", description: "Learners build familiarity with everyday healthcare administration, including scheduling, patient communication, documentation, referrals, and privacy-conscious working habits. The goal is to understand how these tasks connect within a healthcare team, not simply how to complete them in isolation.", items: ["Appointment scheduling", "Patient communication", "Medical documentation", "Referrals and follow-up", "Privacy awareness and responsible information handling"] },
     { title: "Insurance & Revenue Cycle", description: "Learners are introduced to the administrative side of insurance verification, authorization workflows, billing support, and related follow-up. Training focuses on understanding how these tasks fit into the wider workflow and when questions need to be escalated.", items: ["Insurance verification", "Billing support", "Authorization workflows", "Related follow-up"] },

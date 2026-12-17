@@ -3,12 +3,17 @@ import { siteContent } from "../../content/site";
 import { clientAssets } from "../../lib/assets";
 import { useCmsBundle } from "../../lib/cms/SiteContentProvider";
 import { resolveResolvedSiteSettings } from "../../lib/cms/siteSettings";
+import { useChristmasTheme } from "../seasonal/ChristmasTheme";
+import { ChristmasFooter } from "../seasonal/ChristmasFooter";
+import { christmasTheme } from "../../config/seasonalTheme";
 
 export function SiteFooter() {
   const site = resolveResolvedSiteSettings(useCmsBundle());
+  const seasonal = useChristmasTheme();
 
   return (
     <footer className="border-t border-brand-border bg-brand-navy text-white">
+      {seasonal.active && christmasTheme.features.footerDecorations ? <ChristmasFooter /> : null}
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:gap-8 lg:px-8 lg:py-8">
         <div className="space-y-4">
           <Link to="/" className="inline-flex items-center gap-3">

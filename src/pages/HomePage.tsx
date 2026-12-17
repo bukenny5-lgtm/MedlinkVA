@@ -7,7 +7,6 @@ import { ResourcesPreview } from "../components/home/ResourcesPreview";
 import { ServicesOverview } from "../components/home/ServicesOverview";
 import { clientAssets } from "../lib/assets";
 import { HomeImpactPreview, HomePathways } from "../components/home/HybridSections";
-import { HomepagePromotion } from "../components/home/HomepagePromotion";
 import { HomeTrustStrip, HomepageCredibility, HomepageQuickLinks } from "../components/home/HomepageConversionSections";
 import { HomepageWebinar } from "../components/home/HomepageWebinar";
 
@@ -24,7 +23,6 @@ export function HomePage() {
       <HomePathways />
       <ClassesPreview />
       <ServicesOverview />
-      <HomepagePromotion />
       <HomepageCredibility />
       <HomeImpactPreview />
       <ResourcesPreview />

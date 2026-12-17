@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { Seo } from "../components/Seo";
 import { HomeSection } from "../components/home/HomeSection";
 import { SectionHeading } from "../components/home/SectionHeading";
@@ -15,8 +16,10 @@ import { sanityImageSrc } from "../lib/sanity/image";
 import { TestimonialSection } from "../components/shared/TestimonialSection";
 import { trackTrainingCheckoutClick, trackTrainingCtaClick, trackTrainingOpen, trackTrainingWhatsappClick } from "../lib/analytics";
 import { siteContent } from "../content/site";
-import { isDirectPaymentTier } from "../content/classes";
+import { FOUNDATIONS_PROGRAMME_ID, isDirectPaymentTier } from "../content/classes";
 import { isCalendarDateOnOrAfterToday } from "../lib/events";
+import { activeCareerDevelopmentIntake, careerDevelopmentProgramme, isCareerDevelopmentIntakeComplete, isCareerDevelopmentRegistrationOpen } from "../content/careerDevelopment";
+import { isMasterclassRegistrationOpen, isMasterclassWebinarInProgress, isMasterclassWebinarPast, masterclassWebinar } from "../content/upcomingTraining";
 import practicalLearningImage from "../assets/training/training-hero-learning.webp";
 import skillsWorkflowImage from "../assets/training/training-skills-workflow.webp";
 import trainingJourneyImage from "../assets/training/training-how-it-works.webp";
@@ -27,7 +30,7 @@ function trainingWhatsappUrl(programName: string) {
   url.searchParams.set("text", `Hello MedLink VA, I am interested in the ${programName} training. I would like to know more about the schedule, training dates, and how to enrol.`);
   return url.toString();
 }
-function formatDate(value?: string) {
+function formatDate(value?: string, timeZone?: string) {
   if (!value) return "";
 
   const date = new Date(value);
@@ -37,15 +40,77 @@ function formatDate(value?: string) {
   return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "long",
     timeStyle: value.includes("T") ? "short" : undefined,
+    ...(timeZone ? { timeZone } : {}),
   }).format(date);
+}
+
+function useCareerRegistrationOpen() {
+  const [isOpen, setIsOpen] = useState(() => isCareerDevelopmentRegistrationOpen());
+
+  useEffect(() => {
+    let timeoutId: number;
+    const update = () => {
+      const nextOpen = isCareerDevelopmentRegistrationOpen();
+      setIsOpen(nextOpen);
+      if (nextOpen) {
+        const remaining = new Date(activeCareerDevelopmentIntake.registrationDeadline).getTime() - Date.now();
+        timeoutId = window.setTimeout(update, Math.min(remaining, 2_000_000_000));
+      }
+    };
+    update();
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
+  return isOpen;
+}
+
+function useLearningLifecycleNow() {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const boundaries = [
+      masterclassWebinar.startDateTime,
+      masterclassWebinar.endDateTime,
+      activeCareerDevelopmentIntake.registrationDeadline,
+      activeCareerDevelopmentIntake.startDateTime,
+      `${activeCareerDevelopmentIntake.finalSessionDate}T22:00:00+03:00`,
+    ].map((value) => new Date(value).getTime());
+    const current = Date.now();
+    const nextBoundary = boundaries.filter((value) => value > current).sort((left, right) => left - right)[0];
+    const timer = nextBoundary === undefined
+      ? undefined
+      : window.setTimeout(() => setNow(new Date()), Math.min(nextBoundary - current + 25, 2_000_000_000));
+    const refreshWhenVisible = () => {
+      if (!document.hidden) setNow(new Date());
+    };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [now]);
+
+  return now;
 }
 
 export function ClassesPage() {
   const classesContent = resolveClassesContent(useCmsBundle());
   const promotion = useLaunchPromotion();
+  const location = useLocation();
+  const careerRegistrationOpen = useCareerRegistrationOpen();
+  const lifecycleNow = useLearningLifecycleNow();
+
+  useEffect(() => {
+    if (location.hash !== `#programme-${FOUNDATIONS_PROGRAMME_ID}`) return;
+    window.requestAnimationFrame(() => document.getElementById(`programme-${FOUNDATIONS_PROGRAMME_ID}`)?.scrollIntoView());
+  }, [location.hash]);
 
   const upcoming = classesContent.records.filter(
-    (item) => (item.status === "upcoming" || item.status === "enrolling") && (!((item.startDate ?? item.date)) || isCalendarDateOnOrAfterToday(item.startDate ?? item.date!)),
+    (item) =>
+      (item.status === "upcoming" || item.status === "enrolling") &&
+      (!((item.startDate ?? item.date)) || isCalendarDateOnOrAfterToday(item.startDate ?? item.date!, lifecycleNow)) &&
+      !(item.slug?.current === careerDevelopmentProgramme.slug && isCareerDevelopmentIntakeComplete(lifecycleNow)) &&
+      !(item.slug?.current === masterclassWebinar.slug && isMasterclassWebinarPast(lifecycleNow, item.endDate ?? undefined)),
   );
 
   return (
@@ -99,7 +164,8 @@ export function ClassesPage() {
           {classesContent.tiers.map((tier) => (
             <article
               key={tier.name}
-              className={`surface-card flex h-full flex-col p-6 ${
+              id={tier.name === "Foundations" ? `programme-${FOUNDATIONS_PROGRAMME_ID}` : undefined}
+              className={`surface-card flex h-full flex-col scroll-mt-24 p-6 ${
                 tier.badge === "Most Popular"
                   ? "border-brand-accent shadow-[0_0_0_2px_rgb(20_105_160_/_0.12)]"
                   : ""
@@ -121,11 +187,11 @@ export function ClassesPage() {
 
               <div className="mt-5 flex flex-wrap items-end gap-x-4 gap-y-1 border-y border-brand-border py-4">
                 <div>
-                  {promotion.active && getEligibleNumericPrice(tier.price) ? <p className="text-sm text-brand-charcoal/60 line-through">{tier.price}</p> : null}
+                  {promotion.active && tier.name !== careerDevelopmentProgramme.title && getEligibleNumericPrice(tier.price) ? <p className="text-sm text-brand-charcoal/60 line-through">{tier.price}</p> : null}
                   <p className="text-3xl font-bold text-brand-navy">
-                    {promotion.active && getEligibleNumericPrice(tier.price) ? formatLaunchPrice(getLaunchDiscountedPrice(getEligibleNumericPrice(tier.price)!), tier.price) : tier.price}
+                    {promotion.active && tier.name !== careerDevelopmentProgramme.title && getEligibleNumericPrice(tier.price) ? formatLaunchPrice(getLaunchDiscountedPrice(getEligibleNumericPrice(tier.price)!), tier.price) : tier.price}
                   </p>
-                  {promotion.active && getEligibleNumericPrice(tier.price) ? <p className="mt-2 text-xs font-semibold text-brand-accent">MedLink VA Launch Offer • 5% OFF</p> : null}
+                  {promotion.active && tier.name !== careerDevelopmentProgramme.title && getEligibleNumericPrice(tier.price) ? <p className="mt-2 text-xs font-semibold text-brand-accent">MedLink VA Launch Offer • 5% OFF</p> : null}
                 </div>
                 <p className="text-sm text-brand-charcoal/70">
                   {tier.duration}
@@ -144,7 +210,34 @@ export function ClassesPage() {
                 ))}
               </ul>
 
-              {(tier.trainingMode === "group" || isDirectPaymentTier(tier)) && tier.paymentUrl ? (
+              {tier.registrationUrl ? (
+                careerRegistrationOpen ? (
+                  <a
+                    href={tier.registrationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary mt-6 w-full"
+                    onClick={(event) => {
+                      if (!isCareerDevelopmentRegistrationOpen()) {
+                        event.preventDefault();
+                        return;
+                      }
+                      trackTrainingCtaClick(tier.name, tier.ctaLabel ?? "Register Now", tier.registrationUrl!);
+                    }}
+                  >
+                    {tier.ctaLabel}
+                    <span aria-hidden="true"> ↗</span>
+                  </a>
+                ) : (
+                  <Link
+                    to="/contact"
+                    className="btn-secondary mt-6 w-full"
+                    onClick={() => trackTrainingCtaClick(tier.name, "Enquire About Next Intake", "/contact")}
+                  >
+                    Enquire About Next Intake
+                  </Link>
+                )
+              ) : (tier.trainingMode === "group" || isDirectPaymentTier(tier)) && tier.paymentUrl ? (
                 <a
                   href={tier.paymentUrl}
                   target="_blank"
@@ -169,11 +262,11 @@ export function ClassesPage() {
                 </>
               ) : tier.trainingMode === "other" ? (
                 <Link
-                  to={tier.ctaLabel === "Book a Consultation" ? "/book-consultation" : "/contact"}
+                  to={(tier.ctaLabel ?? "Book a Consultation") === "Book a Consultation" ? "/book-consultation" : "/contact"}
                   className="btn-primary mt-6 w-full"
-                  onClick={() => trackTrainingCtaClick(tier.name, tier.ctaLabel, tier.ctaLabel === "Book a Consultation" ? "/book-consultation" : "/contact")}
+                  onClick={() => trackTrainingCtaClick(tier.name, tier.ctaLabel ?? "Book a Consultation", (tier.ctaLabel ?? "Book a Consultation") === "Book a Consultation" ? "/book-consultation" : "/contact")}
                 >
-                  {tier.ctaLabel}
+                  {tier.ctaLabel ?? "Book a Consultation"}
                 </Link>
               ) : null}
             </article>
@@ -200,7 +293,7 @@ export function ClassesPage() {
           {upcoming.length ? (
             <div className="grid gap-5 lg:grid-cols-2">
               {upcoming.map((item) => (
-                <UpcomingCard key={item._id} item={item} />
+                <UpcomingCard key={item._id} item={item} now={lifecycleNow} />
               ))}
             </div>
           ) : (
@@ -297,10 +390,17 @@ export function ClassesPage() {
 
 function UpcomingCard({
   item,
+  now,
 }: {
   item: ReturnType<typeof resolveClassesContent>["records"][number];
+  now: Date;
 }) {
-  const date = formatDate(item.startDate ?? item.date);
+  const isCareerDevelopmentCard = item.slug?.current === careerDevelopmentProgramme.slug;
+  const isMasterclassWebinar = item.slug?.current === masterclassWebinar.slug;
+  const masterclassInProgress = isMasterclassWebinar && isMasterclassWebinarInProgress(now);
+  const masterclassRegistrationOpen = isMasterclassWebinar && isMasterclassRegistrationOpen(now);
+  const date = formatDate(item.startDate ?? item.date, isCareerDevelopmentCard || isMasterclassWebinar ? "Africa/Kampala" : undefined);
+  const careerRegistrationOpen = useCareerRegistrationOpen();
   const groupPaymentUrl = (item.trainingMode === "group" || isDirectPaymentTier({ name: item.title, price: item.priceLabel, paymentUrl: item.paymentUrl })) && item.paymentUrl?.startsWith("https://") ? item.paymentUrl : null;
 
   const instructors = item.instructorNames?.length
@@ -328,13 +428,11 @@ function UpcomingCard({
 
       <div className="space-y-4 p-6">
         <div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-accent">
-          <span>
-            {item.status === "enrolling" ? "Enrolling" : "Upcoming"}
-          </span>
+          <span>{masterclassInProgress ? "In progress" : isMasterclassWebinar ? "Masterclass Webinar" : item.status === "enrolling" ? "Enrolling" : "Upcoming"}</span>
 
           {date ? <span>{date}</span> : null}
-
           {item.duration ? <span>{item.duration}</span> : null}
+          {item.priceLabel ? <span>{item.priceLabel}</span> : null}
         </div>
 
         <h3 className="text-2xl font-semibold text-brand-navy">
@@ -344,6 +442,12 @@ function UpcomingCard({
         <p className="text-sm leading-7 text-brand-charcoal/80">
           {item.shortDescription}
         </p>
+
+        {item.deliveryFormat?.length ? (
+          <ul className="space-y-2 text-sm leading-6 text-brand-charcoal/80">
+            {item.deliveryFormat.map((detail) => <li key={detail}>{detail}</li>)}
+          </ul>
+        ) : null}
 
         {instructors ? (
           <p className="text-sm text-brand-charcoal/70">
@@ -360,12 +464,32 @@ function UpcomingCard({
             <Link to="/book-consultation" className="btn-primary" onClick={() => trackTrainingCtaClick(item.title, "Book a Training Consultation", "/book-consultation", { trainingMode: "one-on-one", destinationType: "consultation" })}>
               Book a Training Consultation
             </Link>
+          ) : isMasterclassWebinar && !masterclassRegistrationOpen ? (
+            <p className="btn-secondary" role="status">In progress</p>
+          ) : item.registrationUrl && isCareerDevelopmentCard && !careerRegistrationOpen ? (
+            <p className="btn-secondary" role="status">Registration Closed</p>
           ) : item.registrationUrl ? (
-            <a href={item.registrationUrl} target="_blank" rel="noopener noreferrer" className="btn-primary" onClick={() => trackTrainingCtaClick(item.title, item.callToActionLabel ?? "Register", item.registrationUrl ?? "")}>
+            <a href={item.registrationUrl} target="_blank" rel="noopener noreferrer" className="btn-primary" onClick={(event) => {
+              if (isMasterclassWebinar && (!isMasterclassRegistrationOpen() || isMasterclassWebinarPast())) {
+                event.preventDefault();
+                return;
+              }
+              if (isCareerDevelopmentCard && !isCareerDevelopmentRegistrationOpen()) {
+                event.preventDefault();
+                return;
+              }
+              trackTrainingCtaClick(item.title, item.callToActionLabel ?? "Register", item.registrationUrl ?? "");
+            }}>
               {item.callToActionLabel ?? "Register"}
             </a>
           ) : (
-            <Link to="/contact" className="btn-secondary">Ask About This Session</Link>
+            <Link
+              to="/contact"
+              className="btn-secondary"
+              onClick={isMasterclassWebinar ? () => trackTrainingCtaClick(item.title, item.callToActionLabel ?? "Ask About This Session", "/contact") : undefined}
+            >
+              {item.callToActionLabel ?? "Ask About This Session"}
+            </Link>
           )}
         </div>
       </div>

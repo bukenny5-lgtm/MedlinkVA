@@ -3,6 +3,9 @@ import { NavLink, Link, useLocation } from "react-router-dom";
 import { clientAssets } from "../../lib/assets";
 import { useCmsBundle } from "../../lib/cms/SiteContentProvider";
 import { resolveResolvedSiteSettings } from "../../lib/cms/siteSettings";
+import { useChristmasTheme } from "../seasonal/ChristmasTheme";
+import { ChristmasLights } from "../seasonal/ChristmasLights";
+import { christmasTheme } from "../../config/seasonalTheme";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -17,6 +20,8 @@ export function SiteHeader() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const location = useLocation();
   const site = resolveResolvedSiteSettings(useCmsBundle());
+  const seasonal = useChristmasTheme();
+  const showChristmasLights = seasonal.active && christmasTheme.features.headerLights;
 
   useEffect(() => { setIsMenuOpen(false); }, [location.pathname]);
 
@@ -44,8 +49,9 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-brand-border/80 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-[90rem] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <header className="relative border-b border-brand-border/80 bg-white/95 backdrop-blur">
+        {showChristmasLights ? <ChristmasLights /> : null}
+        <div className={`mx-auto flex w-full max-w-[90rem] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8${showChristmasLights ? " pt-9" : ""}`}>
           <Link to="/" className="flex min-w-0 items-center gap-3 rounded-2xl" aria-label="MedLink VA home">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-brand-muted/70 p-1">
               <img src={clientAssets.logo} alt="" className="h-full w-full object-contain" loading="eager" decoding="async" width="640" height="640" />

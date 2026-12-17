@@ -3,13 +3,19 @@ import { useCmsBundle } from "../../lib/cms/SiteContentProvider";
 import { resolveHomeContent } from "../../lib/cms/homeContent";
 import { HomeSection } from "./HomeSection";
 import { trackConsultationClick, trackEvent, trackHireMvaCtaClick } from "../../lib/analytics";
+import { useChristmasTheme } from "../seasonal/ChristmasTheme";
+import { ChristmasHeroDecorations } from "../seasonal/ChristmasHeroDecorations";
+import { christmasTheme } from "../../config/seasonalTheme";
 
 export function HeroSection() {
   const { hero } = resolveHomeContent(useCmsBundle());
+  const seasonal = useChristmasTheme();
 
   return (
     <HomeSection className="bg-white pb-14 pt-8 sm:pb-16 sm:pt-12 lg:pb-20 lg:pt-16">
-      <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+      <div className="relative">
+      {seasonal.active && (christmasTheme.features.homepageDecorations || christmasTheme.features.snowfall) ? <ChristmasHeroDecorations decorations={christmasTheme.features.homepageDecorations} snowfall={christmasTheme.features.snowfall} /> : null}
+      <div className="relative z-[3] grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
         <div className="space-y-8">
           <div className="space-y-4">
             <p className="text-sm font-semibold uppercase tracking-[0.3em] text-brand-accent">{hero.eyebrow}</p>
@@ -61,6 +67,7 @@ export function HeroSection() {
             />
           </figure>
         </div>
+      </div>
       </div>
     </HomeSection>
   );

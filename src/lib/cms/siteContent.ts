@@ -5,7 +5,8 @@ import { homeContent as fallbackHomeContent } from "../../content/home";
 import { jobsContent as fallbackJobsContent } from "../../content/jobs";
 import { localProducts, productsContent as fallbackProductsContent, type LocalProduct } from "../../content/products";
 import { resourcesContent as fallbackResourcesContent } from "../../content/resources";
-import { fallbackUpcomingTraining, upcomingTrainingDate } from "../../content/upcomingTraining";
+import { fallbackCareerDevelopmentTraining, fallbackMasterclassWebinar, fallbackUpcomingTraining, masterclassWebinar, upcomingTrainingDate } from "../../content/upcomingTraining";
+import { careerDevelopmentProgramme } from "../../content/careerDevelopment";
 import { starterResources } from "../../content/starterResources";
 import { defaultReviewIntervalDays } from "../resources";
 import { servicesContent as fallbackServicesContent } from "../../content/services";
@@ -378,8 +379,22 @@ export function resolveJobsContent(bundle: CmsBundle | null): JobsPageContent {
 export function resolveClassesContent(bundle: CmsBundle | null): ClassesPageContent {
   const site = mapSiteSettings(bundle);
   const cmsRecords = bundle?.classes ?? [];
-  const hasVerifiedUpcoming = cmsRecords.some((item) => (item.startDate ?? item.date)?.startsWith(upcomingTrainingDate));
-  const records = hasVerifiedUpcoming ? cmsRecords : [...cmsRecords, fallbackUpcomingTraining];
+  const hasVerifiedUpcoming = cmsRecords.some((item) =>
+    (item.startDate ?? item.date)?.startsWith(upcomingTrainingDate) && item.title === fallbackUpcomingTraining.title,
+  );
+  const careerRecords = cmsRecords.filter((item) =>
+    item.slug?.current !== masterclassWebinar.slug && (
+      item.slug?.current === careerDevelopmentProgramme.slug || item.title === careerDevelopmentProgramme.title || item.title === careerDevelopmentProgramme.fullTitle
+    ),
+  );
+  const records = [
+    ...cmsRecords.filter((item) =>
+      !careerRecords.includes(item) && item.slug?.current !== masterclassWebinar.slug,
+    ),
+    ...(hasVerifiedUpcoming ? [] : [fallbackUpcomingTraining]),
+    fallbackCareerDevelopmentTraining,
+    fallbackMasterclassWebinar,
+  ];
 
   return {
     ...fallbackClassesContent,
