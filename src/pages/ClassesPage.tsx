@@ -478,7 +478,9 @@ function UpcomingCard({
                 event.preventDefault();
                 return;
               }
-              trackTrainingCtaClick(item.title, item.callToActionLabel ?? "Register", item.registrationUrl ?? "");
+              trackTrainingCtaClick(item.title, item.callToActionLabel ?? "Register", item.registrationUrl ?? "", isCareerDevelopmentCard
+                ? { trainingMode: "other", destinationType: "external_checkout" }
+                : undefined);
             }}>
               {item.callToActionLabel ?? "Register"}
             </a>

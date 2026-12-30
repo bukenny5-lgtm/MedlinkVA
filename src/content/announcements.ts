@@ -16,6 +16,7 @@ export type AnnouncementDefinition = {
   expiresAt: string;
   registrationClosesAt?: string;
   actionLabel?: string;
+  mobileActionLabel?: string;
   actionUrl?: string;
   actionType?: AnnouncementActionType;
   relatedEventId?: string;
@@ -32,6 +33,7 @@ export type ActiveAnnouncement = AnnouncementDefinition & {
   actionUrl?: string;
   actionType?: AnnouncementActionType;
   statusLabel?: string;
+  mobileMessage?: string;
 };
 
 const virtualAssistantTraining = groupTrainingEvents.find(
@@ -45,6 +47,20 @@ function formatEastAfricaDate(value: string) {
     year: "numeric",
     timeZone: "Africa/Kampala",
   }).format(new Date(value));
+}
+
+function formatCompactEastAfricaDate(value: string, includeYear = true) {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    ...(includeYear ? { year: "numeric" } : {}),
+    timeZone: "Africa/Kampala",
+  }).format(new Date(value));
+}
+
+function formatCompactRegistrationDeadline(value: string) {
+  const lastRegistrationInstant = new Date(new Date(value).getTime() - 1);
+  return formatCompactEastAfricaDate(lastRegistrationInstant.toISOString());
 }
 
 function finalRegistrationDate() {
@@ -93,7 +109,8 @@ export const learningAnnouncements: readonly AnnouncementDefinition[] = [
     startsAt: activeCareerDevelopmentIntake.startDateTime,
     expiresAt: activeCareerDevelopmentIntake.startDateTime,
     registrationClosesAt: activeCareerDevelopmentIntake.registrationDeadline,
-    actionLabel: "Register Now",
+    actionLabel: "Enrol & Pay",
+    mobileActionLabel: "Enrol",
     actionUrl: activeCareerDevelopmentIntake.registrationUrl,
     actionType: "external",
     relatedEventId: activeCareerDevelopmentIntake.id,
@@ -140,7 +157,15 @@ export function getActiveAnnouncements(now = new Date()): ActiveAnnouncement[] {
         };
       }
 
-      return { ...resolved, statusLabel: started ? "In progress" : undefined };
+      const mobileMessage = announcement.category === "masterclass"
+        ? started
+          ? "Free masterclass in progress."
+          : `Land Remote MVA Roles · ${formatCompactEastAfricaDate(masterclassWebinar.startDateTime)} · ${masterclassWebinar.sessionTime.replaceAll(":00", "").replace(/(\d{1,2}) PM – (\d{1,2}) PM/, "$1–$2 PM")} EAT`
+        : announcement.category === "training"
+          ? formatCompactEastAfricaDate(virtualAssistantTraining.startTime)
+          : `Remote MVA Career Programme · ${careerDevelopmentProgramme.price} · Starts ${formatCompactEastAfricaDate(activeCareerDevelopmentIntake.startDateTime, false)} · ${registrationClosed ? "Registration closed" : `Register by ${formatCompactRegistrationDeadline(activeCareerDevelopmentIntake.registrationDeadline)}`}`;
+
+      return { ...resolved, statusLabel: started ? "In progress" : undefined, mobileMessage };
     })
     .sort((left, right) => {
       const dateOrder = left.startsAt.slice(0, 10).localeCompare(right.startsAt.slice(0, 10));

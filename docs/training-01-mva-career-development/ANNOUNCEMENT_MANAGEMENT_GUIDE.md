@@ -6,7 +6,7 @@ The shared announcement bar is configured in `src/content/announcements.ts`. Its
 
 1. Update the source record first: masterclass details in `src/content/upcomingTraining.ts`, group-training events in `src/content/trainingEvents.ts`, or intake details in `src/content/careerDevelopment.ts`.
 2. Add or edit the corresponding entry in `learningAnnouncements` in `src/content/announcements.ts`. Set a stable unique `id`, `category`, concise `title` and `message`, numeric `priority`, `enabled`, `startsAt`, and `expiresAt`. Use `publishFrom` if it should appear only from a later date.
-3. For a registration action, set `registrationClosesAt`, `actionLabel`, `actionUrl`, and `actionType`. Use `removeActionAtStart` with a clear `progressMessage` when registration must disappear as an event begins. Use `closedMessage` and the `closedAction*` fields when the item should remain visible with a different action after registration closes.
+3. For an action, set `actionLabel`, `actionUrl`, and `actionType`; add `mobileActionLabel` when the mobile label should differ. Otherwise the bar uses a concise label for common actions and `Open` as a fallback. Use `registrationClosesAt`, `removeActionAtStart` with a clear `progressMessage`, or `closedMessage` and the `closedAction*` fields to control lifecycle-specific actions.
 4. Include `relatedEventId` when applicable so analytics events identify the source opportunity. Stable IDs should not be recycled for different announcements.
 5. Verify sort order. The bar sorts by start calendar date, then lower numeric priority, then stable ID. Same-day priorities decide which item appears first.
 6. Run `npm run typecheck` and `npm run build`, then inspect the shared bar at desktop and mobile widths. Check the registration cutoff, start, end, and tab-resume states against the configured time zone.
@@ -17,7 +17,7 @@ The shared announcement bar is configured in `src/content/announcements.ts`. Its
 - **Virtual Medical Assistant group training:** uses the event with ID `virtual-medical-assistant-training-2027-01-16`; it is the separate 9:00–10:00 AM EAT event. Its existing event page remains the destination.
 - **Career Development Programme:** uses the active intake. Registration ends at the existing exclusive cutoff, `2027-01-29T00:00:00+03:00`, which is publicly described as **Register by 28 January**. After the cutoff the announcement changes to a closed message with a programme link, then disappears when the programme starts at 8:00 PM EAT on 30 January.
 
-Keep the existing four-week programme Google Forms URL and any approved payment URL unchanged unless the business explicitly supplies replacements. Do not place secrets in frontend configuration. No custom CMS or backend is involved; the planned CMS is Sanity, and this implementation requires no schema change.
+The paid four-week career development intake uses its canonical Selar checkout URL from `src/content/careerDevelopment.ts`; its active enrolment CTAs use **Enrol & Pay** and close at the configured cutoff. The free masterclass retains its separate Google Forms URL. Do not place secrets in frontend configuration. No custom CMS or backend is involved; the planned CMS is Sanity, and this implementation requires no schema change.
 
 ## Bar behavior
 

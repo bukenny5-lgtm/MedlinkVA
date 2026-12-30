@@ -20,7 +20,7 @@ export const careerDevelopmentProgramme = {
 export const careerDevelopmentIntakes = [
   {
     id: "january-2027",
-    registrationUrl: "https://docs.google.com/forms/d/e/1FAIpQLSdaidlozmWw1ZFNpRqxs9B15JgROR5g_7WFh4_figzDEwmKrg/viewform?usp=publish-editor",
+    registrationUrl: "https://selar.com/17l7417995",
     registrationDeadline: "2027-01-29T00:00:00+03:00",
     startDate: "2027-01-30",
     startDateTime: "2027-01-30T20:00:00+03:00",

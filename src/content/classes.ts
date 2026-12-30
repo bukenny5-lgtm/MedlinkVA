@@ -145,7 +145,7 @@ export const classesContent = {
       delivery: [...careerDevelopmentProgramme.trainingInclusions],
       trainingMode: "other" as const,
       registrationUrl: activeCareerDevelopmentIntake.registrationUrl,
-      ctaLabel: "Register Now",
+      ctaLabel: "Enrol & Pay",
     },
   ] as TrainingTier[],
   topics: [

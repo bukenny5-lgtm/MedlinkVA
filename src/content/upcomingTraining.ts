@@ -31,7 +31,7 @@ export const fallbackCareerDevelopmentTraining: ClassDocument = {
   ],
   registrationDeadline: activeCareerDevelopmentIntake.registrationDeadline,
   registrationUrl: activeCareerDevelopmentIntake.registrationUrl,
-  callToActionLabel: "Register Now",
+  callToActionLabel: "Enrol & Pay",
   status: "enrolling",
   programmeType: "programme",
   featured: true,
